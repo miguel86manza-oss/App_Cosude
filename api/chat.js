@@ -80,7 +80,7 @@ function interpretar(texto) {
 
 // Gemini tiende a empezar con "Entiendo." aunque la pauta lo prohíbe: se quita aquí.
 function sinMuletilla(t) {
-  const r = t.replace(/^(entiendo|claro|ya veo|comprendo)\b[^.,:!\n]{0,40}?[.,:!]\s*/i, '');
+  const r = t.replace(/^(entiendo|claro|ya veo|comprendo|perfecto|genial|excelente|qué bien|muy bien)\b[^.,:!\n]{0,40}?[.,:!]\s*/i, '');
   return r ? r.charAt(0).toUpperCase() + r.slice(1) : t;
 }
 

@@ -552,6 +552,10 @@ function Tarjeta({ modulo, tarjeta, paso, fija }) {
     return () => clearTimeout(id);
   }, [firma]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Al llegar al último paso, la tarjeta se abre sola: el chat remite a ella.
+  const ultimo = fija && paso >= PASOS[modulo].length;
+  useEffect(() => { if (ultimo) setAbierta(true); }, [ultimo]);
+
   const hay = tieneAlgo(modulo, tarjeta);
   const filas = hay ? CAMPOS[modulo].filter(([k]) => !vacio(tarjeta[k])) : [];
   const cuerpo = (
