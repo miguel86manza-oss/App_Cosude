@@ -53,12 +53,12 @@ export default async function handler(req, res) {
         error: 'No llegó una respuesta. Prueba reformulando tu último mensaje o habla con el facilitador.',
       });
     }
-    const { mensaje, tarjeta } = interpretar(r.texto);
+    const { mensaje, tarjeta, paso } = interpretar(r.texto);
     if (!mensaje) {
       console.error('Gemini respuesta sin mensaje');
       return res.status(502).json({ error: 'No llegó una respuesta. Vuelve a intentarlo.' });
     }
-    return res.status(200).json({ reply: mensaje, tarjeta });
+    return res.status(200).json({ reply: mensaje, tarjeta, paso });
   } catch (e) {
     console.error('Fallo de red con Gemini', e?.name);
     return res.status(502).json({ error: 'Problema de conexión. Vuelve a intentarlo.' });
@@ -71,10 +71,17 @@ function interpretar(texto) {
     const d = JSON.parse(texto);
     const mensaje = typeof d?.mensaje === 'string' ? d.mensaje.trim() : '';
     const tarjeta = d?.tarjeta && typeof d.tarjeta === 'object' ? d.tarjeta : null;
-    return { mensaje, tarjeta };
+    const paso = [1, 2, 3].includes(d?.paso) ? d.paso : null;
+    return { mensaje: sinMuletilla(mensaje), tarjeta, paso };
   } catch {
-    return { mensaje: texto.trim().startsWith('{') ? '' : texto.trim(), tarjeta: null };
+    return { mensaje: texto.trim().startsWith('{') ? '' : sinMuletilla(texto.trim()), tarjeta: null, paso: null };
   }
+}
+
+// Gemini tiende a empezar con "Entiendo." aunque la pauta lo prohíbe: se quita aquí.
+function sinMuletilla(t) {
+  const r = t.replace(/^(entiendo|claro|ya veo|comprendo)\b[^.,:!\n]{0,40}?[.,:!]\s*/i, '');
+  return r ? r.charAt(0).toUpperCase() + r.slice(1) : t;
 }
 
 function validar(modulo, messages) {

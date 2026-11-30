@@ -19,13 +19,13 @@ const SESIONES = {
 const CAMPOS = {
   A: [
     ['hilo', 'Tu hilo'],
-    ['ideas', 'Lo que vas armando'],
+    ['ideas', 'Conexiones que hicimos'],
     ['exploracion', 'Una exploración para las próximas semanas'],
     ['conversacion', 'Una conversación que necesitas tener'],
   ],
   B: [
     ['hilo', 'Tu escenario o hilo'],
-    ['ideas', 'Lo que vas armando'],
+    ['ideas', 'Conexiones que hicimos'],
     ['experimento', 'Un experimento para los próximos 3 meses'],
     ['capital', 'El capital profesional que usas'],
     ['no_negociables', 'Tus no negociables'],
@@ -75,6 +75,7 @@ export default function App() {
   const [messages, setMessages] = useState([]);
   const [fotos, setFotos] = useState([]);
   const [tarjeta, setTarjeta] = useState(null);
+  const [paso, setPaso] = useState(1);
   const [conversacion, setConversacion] = useState(nuevoId);
 
   const reiniciar = () => {
@@ -82,6 +83,7 @@ export default function App() {
     setMessages([]);
     setFotos([]);
     setTarjeta(null);
+    setPaso(1);
     setModulo(null);
     setConversacion(nuevoId());
   };
@@ -108,7 +110,7 @@ export default function App() {
     contenido = (
       <Chat modulo={modulo} conversacion={conversacion} fotos={fotos}
         messages={messages} setMessages={setMessages} onNueva={reiniciar}
-        tarjeta={tarjeta} setTarjeta={setTarjeta} />
+        tarjeta={tarjeta} setTarjeta={setTarjeta} paso={paso} setPaso={setPaso} />
     );
   }
 
@@ -138,7 +140,7 @@ function ComoFunciona({ onSeguir }) {
   const pasos = [
     ['Elige tu sesión', 'La 1 o la 2, según el ejercicio que acabas de hacer en papel.'],
     ['Saca una foto a tus hojas', 'Con tu celular, una foto por hoja. Si prefieres, también puedes escribirlas.'],
-    ['Conversa', 'Eliges un tema de tus hojas y, con preguntas, vas armando un próximo paso. No te dice qué hacer: te ayuda a pensar.'],
+    ['Conversa en tres pasos', 'Eliges un hilo de tus hojas, lo conectas con otras cosas que escribiste (unas tres preguntas) y terminas con un próximo paso concreto. No te dice qué hacer: te ayuda a pensar.'],
     ['Cierra', 'Cuando el facilitador lo indique, toca "Cerrar conversación". Te quedas con tu tarjeta: lo que armaste y tu próximo paso.'],
   ];
   return (
@@ -349,7 +351,7 @@ function Hojas({ modulo, conversacion, onVolver, onEnviar }) {
   );
 }
 
-function Chat({ modulo, conversacion, fotos, messages, setMessages, onNueva, tarjeta, setTarjeta }) {
+function Chat({ modulo, conversacion, fotos, messages, setMessages, onNueva, tarjeta, setTarjeta, paso, setPaso }) {
   const [input, setInput] = useState('');
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
@@ -381,6 +383,7 @@ function Chat({ modulo, conversacion, fotos, messages, setMessages, onNueva, tar
       const data = await r.json().catch(() => ({}));
       if (!r.ok || !data.reply) throw new Error(data.error || 'No pudimos obtener respuesta.');
       setMessages([...historial, { role: 'assistant', content: data.reply }]);
+      if (data.paso) setPaso((p) => Math.max(p, data.paso));
       if (tieneAlgo(modulo, data.tarjeta)) {
         setTarjeta(data.tarjeta);
         if (modulo === 'A') guardarSesion1(data.tarjeta);
@@ -417,7 +420,7 @@ function Chat({ modulo, conversacion, fotos, messages, setMessages, onNueva, tar
 
   return (
     <section className="chat">
-      {!cerrada && <Tarjeta modulo={modulo} tarjeta={tarjeta} fija />}
+      {!cerrada && <Tarjeta modulo={modulo} tarjeta={tarjeta} paso={paso} fija />}
       <div className="mensajes">
         {messages.map((m, i) => (
           <div key={i} className={`msg ${m.role}`}>
@@ -484,7 +487,9 @@ function Plegable({ texto, fotos }) {
 }
 
 // "Lo que vas construyendo": arriba del chat (plegable) y, al cerrar, completa al final.
-function Tarjeta({ modulo, tarjeta, fija }) {
+const PASOS = ['Elegir hilo', 'Conectar', 'Tu próximo paso'];
+
+function Tarjeta({ modulo, tarjeta, paso, fija }) {
   const [abierta, setAbierta] = useState(false);
   const [nueva, setNueva] = useState(false);
   const firma = JSON.stringify(tarjeta);
@@ -525,6 +530,14 @@ function Tarjeta({ modulo, tarjeta, fija }) {
   }
   return (
     <div className={`construyendo fija${nueva ? ' nueva' : ''}`}>
+      <ol className="ruta" aria-label="Recorrido de la conversación">
+        {PASOS.map((t, i) => (
+          <li key={t} className={i + 1 < paso ? 'hecho' : i + 1 === paso ? 'actual' : ''}
+            aria-current={i + 1 === paso ? 'step' : undefined}>
+            <span className="ruta-num">{i + 1 < paso ? '✓' : i + 1}</span>{t}
+          </li>
+        ))}
+      </ol>
       <button className="construyendo-tit" onClick={() => setAbierta(!abierta)} aria-expanded={abierta}>
         <span>Lo que vas construyendo{hay ? ` (${filas.length}/${CAMPOS[modulo].length})` : ''}</span>
         {nueva && <span className="punto">actualizado</span>}
