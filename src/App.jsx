@@ -11,9 +11,53 @@ const SESIONES = {
     etiqueta: 'Sesión 2',
     titulo: 'Mirar hacia afuera',
     descripcion: 'Después de tus escenarios de futuro: continuidad, evolución, reinvención.',
-    hojas: 'tu capital profesional y tus tres escenarios',
+    hojas: 'tu capital profesional y tus posibles futuros (los tres escenarios)',
   },
 };
+
+// Lo que muestra la tarjeta "Lo que vas construyendo" en cada sesión (mismo orden que en api/_prompt.js).
+const CAMPOS = {
+  A: [
+    ['hilo', 'Tu hilo'],
+    ['ideas', 'Lo que vas armando'],
+    ['exploracion', 'Una exploración para las próximas semanas'],
+    ['conversacion', 'Una conversación que necesitas tener'],
+  ],
+  B: [
+    ['hilo', 'Tu escenario o hilo'],
+    ['ideas', 'Lo que vas armando'],
+    ['experimento', 'Un experimento para los próximos 3 meses'],
+    ['capital', 'El capital profesional que usas'],
+    ['no_negociables', 'Tus no negociables'],
+  ],
+};
+
+const vacio = (v) => (Array.isArray(v) ? !v.some((x) => String(x).trim()) : !String(v || '').trim());
+const tieneAlgo = (modulo, t) => !!t && CAMPOS[modulo].some(([k]) => !vacio(t[k]));
+
+function tarjetaTexto(modulo, t) {
+  if (!tieneAlgo(modulo, t)) return '';
+  return CAMPOS[modulo]
+    .filter(([k]) => !vacio(t[k]))
+    .map(([k, etq]) => {
+      const v = t[k];
+      return Array.isArray(v) ? `${etq}:\n${v.filter((x) => String(x).trim()).map((x) => `• ${x}`).join('\n')}` : `${etq}: ${v}`;
+    })
+    .join('\n');
+}
+
+// Memoria entre sesiones: la tarjeta de la sesión 1 se guarda SOLO en este celular (localStorage),
+// para retomarla en la sesión 2. Nunca se envía a un servidor salvo como parte de la conversación.
+const CLAVE_S1 = 'cosude-tarjeta-sesion-1';
+function leerSesion1() {
+  try { const d = JSON.parse(localStorage.getItem(CLAVE_S1)); return tieneAlgo('A', d?.tarjeta) ? d : null; } catch { return null; }
+}
+function guardarSesion1(tarjeta) {
+  try { localStorage.setItem(CLAVE_S1, JSON.stringify({ tarjeta, fecha: new Date().toISOString() })); } catch { /* sin almacenamiento */ }
+}
+function borrarSesion1() {
+  try { localStorage.removeItem(CLAVE_S1); } catch { /* sin almacenamiento */ }
+}
 
 // Lo envía el botón "Cerrar conversación" cuando el facilitador indica que terminó el tiempo.
 const MENSAJE_CIERRE = 'Se nos acabó el tiempo. Ayúdame a cerrar: ¿con qué me quedo de lo que escribí y conversamos?';
@@ -30,12 +74,14 @@ export default function App() {
   const [modulo, setModulo] = useState(null);
   const [messages, setMessages] = useState([]);
   const [fotos, setFotos] = useState([]);
+  const [tarjeta, setTarjeta] = useState(null);
   const [conversacion, setConversacion] = useState(nuevoId);
 
   const reiniciar = () => {
     if (messages.length && !confirm('Se borrará esta conversación de la pantalla. ¿Continuar?')) return;
     setMessages([]);
     setFotos([]);
+    setTarjeta(null);
     setModulo(null);
     setConversacion(nuevoId());
   };
@@ -61,7 +107,8 @@ export default function App() {
   } else {
     contenido = (
       <Chat modulo={modulo} conversacion={conversacion} fotos={fotos}
-        messages={messages} setMessages={setMessages} onNueva={reiniciar} />
+        messages={messages} setMessages={setMessages} onNueva={reiniciar}
+        tarjeta={tarjeta} setTarjeta={setTarjeta} />
     );
   }
 
@@ -81,7 +128,7 @@ export default function App() {
       <main className="main">{contenido}</main>
 
       <footer className="pie">
-        Nada de lo que escribes ni tus fotos se guardan: la conversación existe solo en esta pantalla.
+        Tus fotos y la conversación no se guardan. Solo tu tarjeta de la sesión 1 queda en este celular, para retomarla en la sesión 2.
       </footer>
     </div>
   );
@@ -91,8 +138,8 @@ function ComoFunciona({ onSeguir }) {
   const pasos = [
     ['Elige tu sesión', 'La 1 o la 2, según el ejercicio que acabas de hacer en papel.'],
     ['Saca una foto a tus hojas', 'Con tu celular, una foto por hoja. Si prefieres, también puedes escribirlas.'],
-    ['Conversa', 'Un acompañante te hará preguntas sobre lo que escribiste. No te dice qué hacer: te ayuda a pensar.'],
-    ['Cierra', 'Cuando el facilitador lo indique, toca "Cerrar conversación". Te dejará un resumen y una pregunta para llevarte.'],
+    ['Conversa', 'Eliges un tema de tus hojas y, con preguntas, vas armando un próximo paso. No te dice qué hacer: te ayuda a pensar.'],
+    ['Cierra', 'Cuando el facilitador lo indique, toca "Cerrar conversación". Te quedas con tu tarjeta: lo que armaste y tu próximo paso.'],
   ];
   return (
     <section className="intro">
@@ -110,8 +157,9 @@ function ComoFunciona({ onSeguir }) {
         ))}
       </ol>
       <div className="privado">
-        <strong>Es privado.</strong> Tus fotos y lo que escribes no se guardan en ningún lado. Al cerrar
-        la página, la conversación desaparece. Si tienes dudas, pregúntale al facilitador.
+        <strong>Es privado.</strong> Tus fotos y lo que escribes no se guardan en ningún servidor. Al cerrar
+        la página, la conversación desaparece. Solo la tarjeta con lo que armaste en la sesión 1 queda guardada
+        en tu celular, para retomarla en la sesión 2; puedes borrarla cuando quieras. Si tienes dudas, pregúntale al facilitador.
       </div>
       <button className="btn btn-grande" onClick={onSeguir}>Empezar</button>
     </section>
@@ -171,6 +219,8 @@ function Hojas({ modulo, conversacion, onVolver, onEnviar }) {
   const [escribir, setEscribir] = useState(false);
   const [estado, setEstado] = useState(''); // '' | 'preparando' | 'leyendo'
   const [error, setError] = useState('');
+  const [ayer, setAyer] = useState(() => (modulo === 'B' ? leerSesion1() : null));
+  const [usarAyer, setUsarAyer] = useState(true);
   const inputRef = useRef(null);
 
   const hayTexto = texto.trim().length >= 40;
@@ -218,6 +268,7 @@ function Hojas({ modulo, conversacion, onVolver, onEnviar }) {
     const partes = [];
     if (leido) partes.push(`(Transcrito de fotos de mis hojas; puede haber palabras marcadas como [ilegible].)\n\n${leido}`);
     if (hayTexto) partes.push(texto.trim());
+    if (ayer && usarAyer) partes.push(`Lo que me llevé de la sesión 1 (mi tarjeta de ayer):\n${tarjetaTexto('A', ayer.tarjeta)}`);
     onEnviar(`Estas son mis hojas:\n\n${partes.join('\n\n')}`, fotos.map((f) => f.url));
   }
 
@@ -228,6 +279,19 @@ function Hojas({ modulo, conversacion, onVolver, onEnviar }) {
       <p className="lead">
         Saca una foto a cada hoja: {sesion.hojas}. Que se vea la hoja completa y con buena luz.
       </p>
+
+      {ayer && (
+        <div className="ayer">
+          <strong>Lo que te llevaste de la sesión 1</strong>
+          <div className="ayer-texto">{tarjetaTexto('A', ayer.tarjeta)}</div>
+          <label className="ayer-usar">
+            <input type="checkbox" checked={usarAyer} onChange={(e) => setUsarAyer(e.target.checked)} disabled={!!estado} />
+            {' '}Usarlo en esta conversación
+          </label>
+          <button className="link" disabled={!!estado}
+            onClick={() => { borrarSesion1(); setAyer(null); }}>Borrar de este celular</button>
+        </div>
+      )}
 
       <input ref={inputRef} type="file" accept="image/*" multiple hidden onChange={agregar} />
 
@@ -285,7 +349,7 @@ function Hojas({ modulo, conversacion, onVolver, onEnviar }) {
   );
 }
 
-function Chat({ modulo, conversacion, fotos, messages, setMessages, onNueva }) {
+function Chat({ modulo, conversacion, fotos, messages, setMessages, onNueva, tarjeta, setTarjeta }) {
   const [input, setInput] = useState('');
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
@@ -317,6 +381,10 @@ function Chat({ modulo, conversacion, fotos, messages, setMessages, onNueva }) {
       const data = await r.json().catch(() => ({}));
       if (!r.ok || !data.reply) throw new Error(data.error || 'No pudimos obtener respuesta.');
       setMessages([...historial, { role: 'assistant', content: data.reply }]);
+      if (tieneAlgo(modulo, data.tarjeta)) {
+        setTarjeta(data.tarjeta);
+        if (modulo === 'A') guardarSesion1(data.tarjeta);
+      }
     } catch (e) {
       setError(e.message || 'Problema de conexión.');
     } finally {
@@ -333,9 +401,11 @@ function Chat({ modulo, conversacion, fotos, messages, setMessages, onNueva }) {
   }
 
   function descargar() {
-    const txt = messages
+    const chat = messages
       .map((m) => `${m.role === 'user' ? 'Yo' : 'Acompañante'}:\n${m.content}`)
       .join('\n\n---\n\n');
+    const t = tarjetaTexto(modulo, tarjeta);
+    const txt = t ? `LO QUE CONSTRUÍ\n\n${t}\n\n==========\n\nLA CONVERSACIÓN\n\n${chat}` : chat;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
     a.download = `mi-reflexion-sesion-${modulo === 'A' ? '1' : '2'}.txt`;
@@ -347,12 +417,14 @@ function Chat({ modulo, conversacion, fotos, messages, setMessages, onNueva }) {
 
   return (
     <section className="chat">
+      {!cerrada && <Tarjeta modulo={modulo} tarjeta={tarjeta} fija />}
       <div className="mensajes">
         {messages.map((m, i) => (
           <div key={i} className={`msg ${m.role}`}>
             {i === 0 ? <Plegable texto={m.content} fotos={fotos} /> : limpiar(m.content)}
           </div>
         ))}
+        {cerrada && !pendiente && !cargando && <Tarjeta modulo={modulo} tarjeta={tarjeta} />}
         {cargando && <div className="msg assistant pensando"><span /><span /><span /></div>}
         {error && (
           <div className="error">
@@ -383,7 +455,7 @@ function Chat({ modulo, conversacion, fotos, messages, setMessages, onNueva }) {
             Cerrar conversación
           </button>
         )}
-        <button className="link" onClick={descargar}>Descargar mi conversación</button>
+        <button className="link" onClick={descargar}>Descargar mi tarjeta y conversación</button>
         <button className="link" onClick={onNueva}>Terminar y borrar</button>
       </div>
     </section>
@@ -407,6 +479,58 @@ function Plegable({ texto, fotos }) {
           <div className="hojas-texto">{texto.replace(/^Estas son mis hojas:\n\n/, '')}</div>
         </>
       )}
+    </div>
+  );
+}
+
+// "Lo que vas construyendo": arriba del chat (plegable) y, al cerrar, completa al final.
+function Tarjeta({ modulo, tarjeta, fija }) {
+  const [abierta, setAbierta] = useState(false);
+  const [nueva, setNueva] = useState(false);
+  const firma = JSON.stringify(tarjeta);
+  const primera = useRef(true);
+
+  useEffect(() => {
+    if (primera.current) { primera.current = false; return; }
+    if (!tieneAlgo(modulo, tarjeta)) return;
+    setNueva(true);
+    const id = setTimeout(() => setNueva(false), 2500);
+    return () => clearTimeout(id);
+  }, [firma]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const hay = tieneAlgo(modulo, tarjeta);
+  const filas = hay ? CAMPOS[modulo].filter(([k]) => !vacio(tarjeta[k])) : [];
+  const cuerpo = (
+    <div className="tarjeta-cuerpo">
+      {!hay && <p className="nota">Aquí irá apareciendo lo que vas armando en la conversación.</p>}
+      {filas.map(([k, etq]) => (
+        <div key={k} className="campo">
+          <span className="campo-etq">{etq}</span>
+          {Array.isArray(tarjeta[k])
+            ? <ul>{tarjeta[k].filter((x) => String(x).trim()).map((x, i) => <li key={i}>{x}</li>)}</ul>
+            : <span className="campo-val">{tarjeta[k]}</span>}
+        </div>
+      ))}
+    </div>
+  );
+
+  if (!fija) {
+    if (!hay) return null;
+    return (
+      <div className="construyendo final">
+        <div className="construyendo-tit">Lo que construiste</div>
+        {cuerpo}
+      </div>
+    );
+  }
+  return (
+    <div className={`construyendo fija${nueva ? ' nueva' : ''}`}>
+      <button className="construyendo-tit" onClick={() => setAbierta(!abierta)} aria-expanded={abierta}>
+        <span>Lo que vas construyendo{hay ? ` (${filas.length}/${CAMPOS[modulo].length})` : ''}</span>
+        {nueva && <span className="punto">actualizado</span>}
+        <span className="flecha">{abierta ? '▲' : '▼'}</span>
+      </button>
+      {abierta && cuerpo}
     </div>
   );
 }

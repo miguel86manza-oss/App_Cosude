@@ -1,6 +1,6 @@
 // Función serverless de Vercel: recibe la conversación y responde con Gemini.
 // No guarda conversaciones: solo registra números de uso y costo (ver _uso.js).
-import { buildSystemPrompt, MODULOS_VALIDOS } from './_prompt.js';
+import { buildSystemPrompt, esquemaRespuesta, MODULOS_VALIDOS } from './_prompt.js';
 import { llamarGemini, mensajeErrorGemini, MODEL } from './_gemini.js';
 import { registrarUso } from './_uso.js';
 
@@ -24,12 +24,17 @@ export default async function handler(req, res) {
 
   try {
     const r = await llamarGemini({
-      systemInstruction: { parts: [{ text: buildSystemPrompt(modulo) }] },
+      systemInstruction: { parts: [{ text: buildSystemPrompt(modulo, intercambio) }] },
       contents: messages.map((m) => ({
         role: m.role === 'assistant' ? 'model' : 'user',
         parts: [{ text: m.content }],
       })),
-      generationConfig: { temperature: 0.7, maxOutputTokens: 4096 },
+      generationConfig: {
+        temperature: 0.7,
+        maxOutputTokens: 4096,
+        responseMimeType: 'application/json',
+        responseSchema: esquemaRespuesta(modulo),
+      },
     });
 
     // Se registra el costo aunque la respuesta venga vacía: Google la cobra igual.
@@ -48,10 +53,27 @@ export default async function handler(req, res) {
         error: 'No llegó una respuesta. Prueba reformulando tu último mensaje o habla con el facilitador.',
       });
     }
-    return res.status(200).json({ reply: r.texto });
+    const { mensaje, tarjeta } = interpretar(r.texto);
+    if (!mensaje) {
+      console.error('Gemini respuesta sin mensaje');
+      return res.status(502).json({ error: 'No llegó una respuesta. Vuelve a intentarlo.' });
+    }
+    return res.status(200).json({ reply: mensaje, tarjeta });
   } catch (e) {
     console.error('Fallo de red con Gemini', e?.name);
     return res.status(502).json({ error: 'Problema de conexión. Vuelve a intentarlo.' });
+  }
+}
+
+// La respuesta llega como JSON {mensaje, tarjeta}. Si por algo no es JSON válido, se usa el texto tal cual.
+function interpretar(texto) {
+  try {
+    const d = JSON.parse(texto);
+    const mensaje = typeof d?.mensaje === 'string' ? d.mensaje.trim() : '';
+    const tarjeta = d?.tarjeta && typeof d.tarjeta === 'object' ? d.tarjeta : null;
+    return { mensaje, tarjeta };
+  } catch {
+    return { mensaje: texto.trim().startsWith('{') ? '' : texto.trim(), tarjeta: null };
   }
 }
 
