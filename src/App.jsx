@@ -50,7 +50,27 @@ function tarjetaTexto(modulo, t) {
 // para retomarla en la sesión 2. Nunca se envía a un servidor salvo como parte de la conversación.
 const CLAVE_S1 = 'cosude-tarjeta-sesion-1';
 function leerSesion1() {
-  try { const d = JSON.parse(localStorage.getItem(CLAVE_S1)); return tieneAlgo('A', d?.tarjeta) ? d : null; } catch { return null; }
+  try {
+    const d = JSON.parse(localStorage.getItem(CLAVE_S1));
+    return tieneAlgo('A', d?.tarjeta) ? { texto: tarjetaTexto('A', d.tarjeta), origen: 'celular' } : null;
+  } catch { return null; }
+}
+
+// Plan B si el celular no la guardó: la persona sube el archivo que descargó al cerrar la sesión 1.
+// Se lee en el navegador; se usa la parte "LO QUE CONSTRUÍ" o, si no está, el último mensaje del acompañante.
+async function leerArchivoSesion1(file) {
+  if (/sesion-2/i.test(file.name)) throw new Error('Ese archivo es de la sesión 2. Busca el de la sesión 1 (mi-reflexion-sesion-1).');
+  if (file.size > 300000) throw new Error('Ese archivo es demasiado grande. Busca el que descargaste de la sesión 1.');
+  const t = (await file.text()).replace(/\r/g, '');
+  let texto = '';
+  const m = t.match(/LO QUE CONSTRUÍ\s*\n([\s\S]*?)\n=+/);
+  if (m) texto = m[1].trim();
+  else {
+    const bloques = t.split(/\n-{3,}\n/).map((b) => b.trim()).filter((b) => b.startsWith('Acompañante:'));
+    if (bloques.length) texto = bloques[bloques.length - 1].replace(/^Acompañante:\s*/, '').trim();
+  }
+  if (!texto) throw new Error('No encontramos tu tarjeta en ese archivo. Revisa que sea el que descargaste en la sesión 1.');
+  return { texto: texto.slice(0, 3000), origen: 'archivo' };
 }
 function guardarSesion1(tarjeta) {
   try { localStorage.setItem(CLAVE_S1, JSON.stringify({ tarjeta, fecha: new Date().toISOString() })); } catch { /* sin almacenamiento */ }
@@ -223,6 +243,15 @@ function Hojas({ modulo, conversacion, onVolver, onEnviar }) {
   const [error, setError] = useState('');
   const [ayer, setAyer] = useState(() => (modulo === 'B' ? leerSesion1() : null));
   const [usarAyer, setUsarAyer] = useState(true);
+  const archivoRef = useRef(null);
+
+  async function subirAyer(e) {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    setError('');
+    try { setAyer(await leerArchivoSesion1(f)); setUsarAyer(true); } catch (err) { setError(err.message); }
+  }
   const inputRef = useRef(null);
 
   const hayTexto = texto.trim().length >= 40;
@@ -270,7 +299,7 @@ function Hojas({ modulo, conversacion, onVolver, onEnviar }) {
     const partes = [];
     if (leido) partes.push(`(Transcrito de fotos de mis hojas; puede haber palabras marcadas como [ilegible].)\n\n${leido}`);
     if (hayTexto) partes.push(texto.trim());
-    if (ayer && usarAyer) partes.push(`Lo que me llevé de la sesión 1 (mi tarjeta de ayer):\n${tarjetaTexto('A', ayer.tarjeta)}`);
+    if (ayer && usarAyer) partes.push(`Lo que me llevé de la sesión 1 (mi tarjeta de ayer):\n${ayer.texto}`);
     onEnviar(`Estas son mis hojas:\n\n${partes.join('\n\n')}`, fotos.map((f) => f.url));
   }
 
@@ -285,13 +314,24 @@ function Hojas({ modulo, conversacion, onVolver, onEnviar }) {
       {ayer && (
         <div className="ayer">
           <strong>Lo que te llevaste de la sesión 1</strong>
-          <div className="ayer-texto">{tarjetaTexto('A', ayer.tarjeta)}</div>
+          <div className="ayer-texto">{ayer.texto}</div>
           <label className="ayer-usar">
             <input type="checkbox" checked={usarAyer} onChange={(e) => setUsarAyer(e.target.checked)} disabled={!!estado} />
             {' '}Usarlo en esta conversación
           </label>
           <button className="link" disabled={!!estado}
-            onClick={() => { borrarSesion1(); setAyer(null); }}>Borrar de este celular</button>
+            onClick={() => { if (ayer.origen === 'celular') borrarSesion1(); setAyer(null); }}>
+            {ayer.origen === 'celular' ? 'Borrar de este celular' : 'Quitar'}
+          </button>
+        </div>
+      )}
+      {modulo === 'B' && !ayer && (
+        <div className="ayer ayer-subir">
+          <span>¿Descargaste tu tarjeta en la sesión 1? Súbela y la conversación partirá desde ahí.</span>
+          <input ref={archivoRef} type="file" accept=".txt,text/plain" hidden onChange={subirAyer} />
+          <button className="btn-secundario" disabled={!!estado} onClick={() => archivoRef.current?.click()}>
+            📄  Subir mi tarjeta de la sesión 1
+          </button>
         </div>
       )}
 
@@ -458,7 +498,9 @@ function Chat({ modulo, conversacion, fotos, messages, setMessages, onNueva, tar
             Cerrar conversación
           </button>
         )}
-        <button className="link" onClick={descargar}>Descargar mi tarjeta y conversación</button>
+        <button className="link" onClick={descargar}>
+          {modulo === 'A' ? 'Descargar mi tarjeta (la usarás en la sesión 2)' : 'Descargar mi tarjeta y conversación'}
+        </button>
         <button className="link" onClick={onNueva}>Terminar y borrar</button>
       </div>
     </section>

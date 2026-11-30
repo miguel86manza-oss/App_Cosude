@@ -279,3 +279,5 @@ h2 { font-size: clamp(24px, 3vw, 30px); margin: 12px 0 8px; color: var(--turques
   .ruta li { font-size: 11.5px; padding: 5px 6px; gap: 4px; }
   .ruta-num { width: 18px; height: 18px; font-size: 11px; }
 }
+.ayer-subir { background: var(--blanco); border: 1px dashed var(--turquesa); color: var(--gris-1); font-size: 15px; }
+.ayer-subir .btn-secundario { margin-bottom: 0; border-style: solid; }

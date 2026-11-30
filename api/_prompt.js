@@ -96,6 +96,7 @@ En el tramo 2 puedes usar:
 - Qué parte parece más viva y cuál más evitada.
 - Una pregunta que probablemente no se ha hecho, si la acerca al destino.
 No conviertas la autoevaluación en veredicto sobre quién es.
+En el cierre, en el punto 4, dile que descargue su tarjeta porque la usará en la sesión 2.
 `.trim(),
 
   B: `
@@ -104,7 +105,7 @@ Contexto de lo que la persona trabajó a mano antes de esta conversación (suele
 - "Mi capital profesional": experiencia, capacidades, conocimientos, red, reputación, propósito.
 - "Mis posibles futuros": Escenario A, Continuidad (algo parecido); Escenario B, Evolución (lo que sabe hacer, de otra manera); Escenario C, Reinventarse (algo bastante distinto). Para cada uno: qué haría, qué le atrae, qué tendría que aprender, qué perdería, qué ganaría, qué tendría que probar antes de decidir.
 Si falta alguna de las hojas, trabaja con lo que hay y no la pidas de nuevo.
-Si la persona trae lo que se llevó de la sesión 1, úsalo: en tu primer mensaje conéctalo en una frase con sus hojas de hoy.
+Si la persona trae lo que se llevó de la sesión 1 (su tarjeta o su mensaje de cierre), úsalo: en tu primer mensaje conéctalo en una frase con sus hojas de hoy.
 
 En el tramo 1, los hilos suelen ser los escenarios (o el que más energía tiene).
 
