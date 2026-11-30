@@ -4,8 +4,8 @@ const SESIONES = {
   A: {
     etiqueta: 'Sesión 1',
     titulo: 'Mirar hacia adentro',
-    descripcion: 'Después de tu autoevaluación: lo que sé y lo que aún no sé de mí.',
-    hojas: 'tu mapa de lo que te mueve, tu autoevaluación y lo que quisieras explorar',
+    descripcion: 'Después de tu trayectoria y tu mapa de lo que te mueve.',
+    hojas: 'tu trayectoria y tu mapa de lo que te mueve (y tu autoevaluación, si la hiciste)',
   },
   B: {
     etiqueta: 'Sesión 2',
@@ -18,18 +18,27 @@ const SESIONES = {
 // Lo que muestra la tarjeta "Lo que vas construyendo" en cada sesión (mismo orden que en api/_prompt.js).
 const CAMPOS = {
   A: [
-    ['hilo', 'Tu hilo'],
-    ['ideas', 'Conexiones que hicimos'],
-    ['exploracion', 'Una exploración para las próximas semanas'],
-    ['conversacion', 'Una conversación que necesitas tener'],
+    ['claro', 'Lo que hoy parece más claro'],
+    ['entender', 'Lo que todavía necesito entender de mí'],
+    ['mundo', 'Lo que necesito descubrir del mundo'],
+    ['exploracion', 'Una exploración que vale la pena hacer'],
+    ['conversacion', 'Una conversación que podría ser valiosa'],
   ],
   B: [
-    ['hilo', 'Tu escenario o hilo'],
-    ['ideas', 'Conexiones que hicimos'],
-    ['experimento', 'Un experimento para los próximos 3 meses'],
-    ['capital', 'El capital profesional que usas'],
-    ['no_negociables', 'Tus no negociables'],
+    ['alineado', 'Lo que está alineado'],
+    ['capital', 'Capital que podría usar de otra manera'],
+    ['combinacion', 'Una combinación con potencial'],
+    ['tension', 'Una tensión importante'],
+    ['comprobar', 'Lo que necesito comprobar'],
+    ['experimentos', 'Mis experimentos (próximos 3 meses)'],
+    ['brujula', 'Mi pregunta brújula'],
   ],
+};
+
+// Pasos de la barra, según la pauta de Vero (deben coincidir con "PASOS DE LA BARRA" en api/_prompt.js).
+const PASOS = {
+  A: ['Primera lectura', 'Conversemos', 'Lo que necesito explorar'],
+  B: ['Cruce', 'Conversemos', 'Experimentos', 'Pregunta brújula'],
 };
 
 const vacio = (v) => (Array.isArray(v) ? !v.some((x) => String(x).trim()) : !String(v || '').trim());
@@ -84,7 +93,7 @@ const MENSAJE_CIERRE = 'Se nos acabó el tiempo. Ayúdame a cerrar: ¿con qué m
 const MAX_FOTOS = 4;
 
 // Por si el modelo usa formato Markdown: viñetas "* " o "- " pasan a "• " y se quitan los ** de negrita.
-const limpiar = (t) => t.replace(/^[ \t]*[*-][ \t]+/gm, '• ').replace(/\*\*(.+?)\*\*/g, '$1');
+const limpiar = (t) => t.replace(/^[ \t]*[*-][ \t]+/gm, '• ').replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+[ \t]*/gm, '');
 
 const nuevoId = () =>
   (crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`);
@@ -160,8 +169,8 @@ function ComoFunciona({ onSeguir }) {
   const pasos = [
     ['Elige tu sesión', 'La 1 o la 2, según el ejercicio que acabas de hacer en papel.'],
     ['Saca una foto a tus hojas', 'Con tu celular, una foto por hoja. Si prefieres, también puedes escribirlas.'],
-    ['Conversa en tres pasos', 'Eliges un hilo de tus hojas, lo conectas con otras cosas que escribiste (unas tres preguntas) y terminas con un próximo paso concreto. No te dice qué hacer: te ayuda a pensar.'],
-    ['Cierra', 'Cuando el facilitador lo indique, toca "Cerrar conversación". Te quedas con tu tarjeta: lo que armaste y tu próximo paso.'],
+    ['Conversa', 'Primero te devuelve una lectura de lo que escribiste. Luego te hace una o dos preguntas y termina con lo que te conviene explorar o probar. No te dice qué hacer: te ayuda a pensar.'],
+    ['Llévate tu tarjeta', 'Lo importante queda en tu tarjeta. Descárgala: la usarás en la sesión 2. Si el facilitador indica que se acabó el tiempo, toca "Cerrar conversación".'],
   ];
   return (
     <section className="intro">
@@ -529,8 +538,6 @@ function Plegable({ texto, fotos }) {
 }
 
 // "Lo que vas construyendo": arriba del chat (plegable) y, al cerrar, completa al final.
-const PASOS = ['Elegir hilo', 'Conectar', 'Tu próximo paso'];
-
 function Tarjeta({ modulo, tarjeta, paso, fija }) {
   const [abierta, setAbierta] = useState(false);
   const [nueva, setNueva] = useState(false);
@@ -573,7 +580,7 @@ function Tarjeta({ modulo, tarjeta, paso, fija }) {
   return (
     <div className={`construyendo fija${nueva ? ' nueva' : ''}`}>
       <ol className="ruta" aria-label="Recorrido de la conversación">
-        {PASOS.map((t, i) => (
+        {PASOS[modulo].map((t, i) => (
           <li key={t} className={i + 1 < paso ? 'hecho' : i + 1 === paso ? 'actual' : ''}
             aria-current={i + 1 === paso ? 'step' : undefined}>
             <span className="ruta-num">{i + 1 < paso ? '✓' : i + 1}</span>{t}

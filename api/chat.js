@@ -71,7 +71,7 @@ function interpretar(texto) {
     const d = JSON.parse(texto);
     const mensaje = typeof d?.mensaje === 'string' ? d.mensaje.trim() : '';
     const tarjeta = d?.tarjeta && typeof d.tarjeta === 'object' ? d.tarjeta : null;
-    const paso = [1, 2, 3].includes(d?.paso) ? d.paso : null;
+    const paso = [1, 2, 3, 4].includes(d?.paso) ? d.paso : null;
     return { mensaje: sinMuletilla(mensaje), tarjeta, paso };
   } catch {
     return { mensaje: texto.trim().startsWith('{') ? '' : sinMuletilla(texto.trim()), tarjeta: null, paso: null };
