@@ -72,7 +72,7 @@ function interpretar(texto) {
     const mensaje = typeof d?.mensaje === 'string' ? d.mensaje.trim() : '';
     const tarjeta = d?.tarjeta && typeof d.tarjeta === 'object' ? d.tarjeta : null;
     const paso = [1, 2, 3, 4].includes(d?.paso) ? d.paso : null;
-    return { mensaje: sinMuletilla(mensaje), tarjeta, paso };
+    return { mensaje: ordenar(sinMuletilla(mensaje)), tarjeta, paso };
   } catch {
     return { mensaje: texto.trim().startsWith('{') ? '' : sinMuletilla(texto.trim()), tarjeta: null, paso: null };
   }
@@ -82,6 +82,32 @@ function interpretar(texto) {
 function sinMuletilla(t) {
   const r = t.replace(/^(entiendo|claro|ya veo|comprendo)\b[^.,:!\n]{0,40}?[.,:!]\s*/i, '');
   return r ? r.charAt(0).toUpperCase() + r.slice(1) : t;
+}
+
+// Gemini a veces pierde los saltos de línea en modo JSON ("EXPERIMENTO 1Quiero explorar: …").
+// Se reponen antes de los títulos de bloque y de los campos de cada experimento.
+const TITULOS = [
+  'LO QUE SE REPITE', 'LO QUE NO ENCAJA DEL TODO', 'LO QUE PARECE MÁS CLARO', 'LO QUE TODAVÍA NO ESTÁ CLARO',
+  'LO QUE HOY PARECE MÁS CLARO', 'LO QUE TODAVÍA NECESITO ENTENDER DE MÍ', 'LO QUE NECESITO DESCUBRIR DEL MUNDO',
+  'UNA EXPLORACIÓN QUE VALDRÍA LA PENA HACER', 'UNA CONVERSACIÓN QUE PODRÍA SER VALIOSA',
+  'LO QUE ESTÁ ALINEADO', 'EL CAPITAL QUE PODRÍA UTILIZAR DE OTRA MANERA', 'UNA COMBINACIÓN CON POTENCIAL',
+  'UNA TENSIÓN IMPORTANTE', 'LO QUE TODAVÍA NECESITA COMPROBAR', 'PREGUNTA BRÚJULA', 'EXPERIMENTOS', 'EXPERIMENTO \\d+',
+];
+const CAMPOS_EXP = [
+  'Quiero explorar:', 'La pregunta que quiero responder:', 'Pregunta:', 'Qué podría hacer:', 'Qué haría:',
+  'Con quién / dónde:', 'Con quién o dónde:', 'Qué evidencia buscaría:', 'Evidencia:',
+];
+const escapar = (x) => x.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+// Solo se corta cuando el título o campo viene pegado a texto anterior (no tras salto de línea, viñeta ni " / ").
+const RE_TITULO = new RegExp(`(?<=[^\\s•/])[ \\t]*(${TITULOS.join('|')})(?![a-záéíóúñ])[ \\t]*:?[ \\t]*`, 'g');
+const RE_CAMPO = new RegExp(`(?<=[^\\s•/])[ \\t]*(${CAMPOS_EXP.map(escapar).join('|')})`, 'g');
+function ordenar(t) {
+  return t
+    .replace(RE_TITULO, '\n\n$1\n')
+    .replace(RE_CAMPO, '\n$1')
+    .replace(/\n[ \t]+/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 function validar(modulo, messages) {
