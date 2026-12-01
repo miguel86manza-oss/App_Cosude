@@ -24,7 +24,7 @@ export default async function handler(req, res) {
 
   try {
     const r = await llamarGemini({
-      systemInstruction: { parts: [{ text: buildSystemPrompt(modulo, intercambio) }] },
+      systemInstruction: { parts: [{ text: buildSystemPrompt(modulo, intercambio, esCierre(messages)) }] },
       contents: messages.map((m) => ({
         role: m.role === 'assistant' ? 'model' : 'user',
         parts: [{ text: m.content }],
@@ -80,7 +80,7 @@ function interpretar(texto) {
 
 // Gemini tiende a empezar con "Entiendo." aunque la pauta lo prohíbe: se quita aquí.
 function sinMuletilla(t) {
-  const r = t.replace(/^(entiendo|claro|ya veo|comprendo|perfecto|genial|excelente|qué bien|muy bien)\b[^.,:!\n]{0,40}?[.,:!]\s*/i, '');
+  const r = t.replace(/^(entiendo|claro|ya veo|comprendo|perfecto|genial|excelente|qué bien|muy bien|gracias por)\b[^.,:!\n]{0,40}?[.,:!]\s*/i, '');
   return r ? r.charAt(0).toUpperCase() + r.slice(1) : t;
 }
 
@@ -108,6 +108,12 @@ function ordenar(t) {
     .replace(/\n[ \t]+/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+
+// El botón "Cerrar conversación" envía un texto fijo (ver MENSAJE_CIERRE en src/App.jsx).
+function esCierre(messages) {
+  const u = messages[messages.length - 1]?.content || '';
+  return /^Se nos acabó el tiempo\./.test(u);
 }
 
 function validar(modulo, messages) {

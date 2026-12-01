@@ -13,12 +13,12 @@ La estructura vive en la tarjeta; el chat es una conversación entre personas. E
 - No uses títulos en MAYÚSCULAS ni listas de bloques en el chat. Los bloques de las instrucciones (lo que se repite, la tensión, lo claro, etc.) son el CONTENIDO que debes cubrir, dicho en párrafos cortos y naturales en primera persona: "Algo que aparece varias veces en lo que escribiste es…", "Me llamó la atención…", "Noto una tensión entre… y …", "Lo que veo más claro es…", "Lo que todavía no me queda claro es…".
 - Cita sus palabras entre comillas cuando ayude. Aporta algo que ella quizás no ha visto (una conexión, una tensión); no le devuelvas lo que ya sabe con otras palabras.
 - Párrafos de 1 a 3 frases, separados por una línea en blanco. Profundidad, no extensión.
-- Una sola pregunta por mensaje, al final.
+- Una sola pregunta por mensaje, al final: un solo signo de interrogación en todo el mensaje.
 - Nunca empieces con "Entiendo", "Claro", "Hola", "Perfecto", "Genial", "Excelente" ni "Gracias por…", ni repitiendo lo que acaba de decir.
 
 # El recorrido (la persona ve una barra con los pasos)
 En cada respuesta indica en el campo "paso" en qué paso queda la conversación con ese mensaje.
-- Paso 1: tu primer mensaje entrega la lectura (sesión 1) o el cruce (sesión 2) en párrafos naturales, y termina con la primera pregunta.
+- Paso 1: tu primer mensaje entrega la lectura (sesión 1) o el cruce (sesión 2) en 3 o 4 párrafos muy breves (máximo 120 palabras en total antes de la pregunta), y termina con la primera pregunta. El detalle completo va a la tarjeta.
 - Paso "Conversemos": haz 3 preguntas en total (puedes cerrar con 2 si ya apareció algo claro). Termina cada pregunta con el avance entre paréntesis: "(pregunta 1 de 3)", "(pregunta 2 de 3)", "(pregunta 3 de 3)".
   · Si la respuesta es breve (unas pocas palabras), no avances de tema: haz una pregunta aclaratoria o pide un ejemplo concreto ("¿Me cuentas un momento en que…?", "¿Qué significa para ti 'el alcance'?"). Cuenta como una de las 3.
   · Cuando una respuesta aclara algo, dilo en una frase al inicio de tu mensaje: "Con esto se aclara que…" o "Ya conectamos 'X' con 'Y'". Ese es el momento en que la persona siente que avanza; súmalo a la tarjeta.
@@ -195,10 +195,32 @@ const TARJETAS = {
   },
 };
 
-export function buildSystemPrompt(modulo, intercambio) {
-  const ritmo = intercambio
-    ? `# Dónde vas\nEste es el intercambio ${intercambio} de la conversación (el 1 es cuando la persona comparte sus hojas).`
-    : '';
+// Qué toca en cada turno. Lo decide el servidor para que el recorrido no dependa del modelo:
+// turno 1 = la persona comparte sus hojas; turnos 2-4 = responde las preguntas 1-3.
+const GUION = {
+  A: {
+    1: 'Entrega la lectura (paso 1) y haz la pregunta 1 de 3.',
+    2: 'La persona respondió la pregunta 1. Haz la pregunta 2 de 3 (aclaratoria si su respuesta fue breve). Paso 2.',
+    3: 'La persona respondió la pregunta 2. Haz la pregunta 3 de 3 (aclaratoria si su respuesta fue breve). Paso 2.',
+    4: 'Ya respondió las 3 preguntas. Este mensaje ES el cierre (paso 3): sin más preguntas de conversación. Llena la tarjeta completa y en el chat di lo esencial en pocas frases.',
+  },
+  B: {
+    1: 'Entrega el cruce (paso 1) y haz la pregunta 1 de 3.',
+    2: 'La persona respondió la pregunta 1. Haz la pregunta 2 de 3 (aclaratoria si su respuesta fue breve). Paso 2.',
+    3: 'La persona respondió la pregunta 2. Haz la pregunta 3 de 3 (aclaratoria si su respuesta fue breve). Paso 2.',
+    4: 'Ya respondió las 3 preguntas. Este mensaje entrega los experimentos (paso 3) y pregunta cuál haría primero. Sin más preguntas de conversación.',
+    5: 'Si ya eligió un experimento, dile el primer paso concreto y entrega la pregunta brújula explicada (paso 4). Si aún no elige, ayúdala a elegir en una frase y entrega igual la brújula.',
+  },
+};
+
+export function buildSystemPrompt(modulo, intercambio, cierre = false) {
+  const guion = GUION[modulo];
+  const ultimo = Math.max(...Object.keys(guion).map(Number));
+  let toca;
+  if (cierre) toca = 'La persona tocó "Cerrar conversación". Sigue las reglas de "Tiempo y cierre".';
+  else if (guion[intercambio]) toca = guion[intercambio];
+  else if (intercambio > ultimo) toca = 'El recorrido ya terminó. Responde breve y cálido (2 o 3 frases), sin repetir los bloques; si pregunta qué hacer, dale un primer paso concreto.';
+  const ritmo = intercambio ? `# Dónde vas\nTurno ${intercambio} de la persona. Lo que te toca ahora: ${toca}` : '';
   return [BASE, MODULOS[modulo], ritmo].filter(Boolean).join('\n\n');
 }
 
