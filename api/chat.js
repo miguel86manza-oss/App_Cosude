@@ -32,6 +32,8 @@ export default async function handler(req, res) {
       generationConfig: {
         temperature: 0.7,
         maxOutputTokens: 4096,
+        // Limita el "pensamiento" interno: sin límite, la primera respuesta de la sesión 2 pasó los 60 s.
+        thinkingConfig: { thinkingBudget: 1024 },
         responseMimeType: 'application/json',
         responseSchema: esquemaRespuesta(modulo),
       },
@@ -61,7 +63,10 @@ export default async function handler(req, res) {
     return res.status(200).json({ reply: mensaje, tarjeta, paso });
   } catch (e) {
     console.error('Fallo de red con Gemini', e?.name);
-    return res.status(502).json({ error: 'Problema de conexión. Vuelve a intentarlo.' });
+    const lento = e?.name === 'TimeoutError' || e?.name === 'AbortError';
+    return res.status(504).json({
+      error: lento ? 'La respuesta está tardando más de lo normal. Toca "Reintentar".' : 'Problema de conexión. Vuelve a intentarlo.',
+    });
   }
 }
 

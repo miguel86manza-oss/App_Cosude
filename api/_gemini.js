@@ -1,6 +1,9 @@
 // Llamada común a Gemini para /api/chat y /api/leer.
 export const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
+// Vercel corta la función a los 60 s: se aborta antes para responder con un error amable.
+const LIMITE_MS = 50000;
+
 export async function llamarGemini(body) {
   const r = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
@@ -8,6 +11,7 @@ export async function llamarGemini(body) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(LIMITE_MS),
     },
   );
   const data = await r.json().catch(() => ({}));
