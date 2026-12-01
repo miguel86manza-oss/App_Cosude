@@ -208,7 +208,7 @@ const GUION = {
     1: 'Entrega el cruce (paso 1) y haz la pregunta 1 de 3.',
     2: 'La persona respondió la pregunta 1. Haz la pregunta 2 de 3 (aclaratoria si su respuesta fue breve). Paso 2.',
     3: 'La persona respondió la pregunta 2. Haz la pregunta 3 de 3 (aclaratoria si su respuesta fue breve). Paso 2.',
-    4: 'Ya respondió las 3 preguntas. Este mensaje entrega los experimentos (paso 3) y pregunta cuál haría primero. Sin más preguntas de conversación.',
+    4: 'Ya respondió las 3 preguntas. Este mensaje entrega los experimentos (paso 3) y pregunta cuál haría primero. Sin más preguntas de conversación. En el CHAT, cada experimento va en UNA línea: "1. [qué haría], para responder [la pregunta abierta]." El formato completo (Quiero explorar / Pregunta / Qué haría / Con quién / Evidencia) va SOLO en la tarjeta, que se abre sola.',
     5: 'Si ya eligió un experimento, dile el primer paso concreto y entrega la pregunta brújula explicada (paso 4). Si aún no elige, ayúdala a elegir en una frase y entrega igual la brújula.',
   },
 };

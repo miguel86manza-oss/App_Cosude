@@ -85,7 +85,9 @@ function interpretar(texto) {
 
 // Gemini tiende a empezar con "Entiendo." aunque la pauta lo prohíbe: se quita aquí.
 function sinMuletilla(t) {
-  const r = t.replace(/^(entiendo|claro|ya veo|comprendo|perfecto|genial|excelente|qué bien|muy bien|gracias por)\b[^.,:!\n]{0,40}?[.,:!]\s*/i, '');
+  const r = t.replace(/^(entiendo|claro|ya veo|comprendo|perfecto|genial|excelente|qué bien|muy bien|gracias por)\b[^.,:!\n]{0,40}?[.,:!]\s*/i, '')
+    // "Entiendo que …" / "Gracias por …": se quita la frase completa (es eco, no contenido).
+    .replace(/^(entiendo que|gracias por)[^.!?\n]{0,160}[.!]\s*/i, '');
   return r ? r.charAt(0).toUpperCase() + r.slice(1) : t;
 }
 
