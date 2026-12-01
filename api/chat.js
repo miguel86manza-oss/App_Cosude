@@ -112,6 +112,7 @@ function ordenar(t) {
   return t
     .replace(RE_TITULO, '\n\n$1\n')
     .replace(RE_CAMPO, '\n$1')
+    .replace(/([a-záéíóúñ)"”][.!?])([A-ZÁÉÍÓÚÑ¿])/g, '$1\n\n$2') // frases pegadas: "arriba.Cuando"
     .replace(/\n[ \t]+/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
