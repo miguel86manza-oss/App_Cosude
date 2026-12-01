@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 
 const SESIONES = {
   A: {
@@ -405,7 +405,10 @@ function Chat({ modulo, conversacion, fotos, messages, setMessages, onNueva, tar
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
   const finRef = useRef(null);
+  const ultimoRef = useRef(null);
   const enVuelo = useRef(false);
+  // Índice del mensaje con que se llegó al último paso (o al cierre): bajo él se muestra la tarjeta completa.
+  const [finalIdx, setFinalIdx] = useState(null);
   const pendiente = messages[messages.length - 1]?.role === 'user';
 
   // Pide respuesta cada vez que el último mensaje es de la persona.
@@ -414,8 +417,15 @@ function Chat({ modulo, conversacion, fotos, messages, setMessages, onNueva, tar
     pedir(messages);
   }, [messages, pendiente]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Al llegar una respuesta, se muestra desde su comienzo (los mensajes de cierre son largos);
+  // mientras se espera o si hay error, se baja al final.
   useEffect(() => {
-    finRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const ultimo = messages[messages.length - 1];
+    if (ultimo?.role === 'assistant' && !cargando && !error) {
+      ultimoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      finRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
   }, [messages, cargando, error]);
 
   async function pedir(historial) {
@@ -433,6 +443,8 @@ function Chat({ modulo, conversacion, fotos, messages, setMessages, onNueva, tar
       if (!r.ok || !data.reply) throw new Error(data.error || 'No pudimos obtener respuesta.');
       setMessages([...historial, { role: 'assistant', content: data.reply }]);
       if (data.paso) setPaso((p) => Math.max(p, data.paso));
+      const esFinal = (data.paso || 0) >= PASOS[modulo].length || historial[historial.length - 1]?.content === MENSAJE_CIERRE;
+      if (esFinal) setFinalIdx((f) => (f ?? historial.length));
       if (tieneAlgo(modulo, data.tarjeta)) {
         setTarjeta(data.tarjeta);
         if (modulo === 'A') guardarSesion1(data.tarjeta);
@@ -472,11 +484,13 @@ function Chat({ modulo, conversacion, fotos, messages, setMessages, onNueva, tar
       {!cerrada && <Tarjeta modulo={modulo} tarjeta={tarjeta} paso={paso} fija />}
       <div className="mensajes">
         {messages.map((m, i) => (
-          <div key={i} className={`msg ${m.role}`}>
-            {i === 0 ? <Plegable texto={m.content} fotos={fotos} /> : limpiar(m.content)}
-          </div>
+          <Fragment key={i}>
+            <div className={`msg ${m.role}`} ref={i === messages.length - 1 ? ultimoRef : undefined}>
+              {i === 0 ? <Plegable texto={m.content} fotos={fotos} /> : limpiar(m.content)}
+            </div>
+            {i === finalIdx && <Tarjeta modulo={modulo} tarjeta={tarjeta} />}
+          </Fragment>
         ))}
-        {cerrada && !pendiente && !cargando && <Tarjeta modulo={modulo} tarjeta={tarjeta} />}
         {cargando && <div className="msg assistant pensando"><span /><span /><span /></div>}
         {error && (
           <div className="error">
@@ -551,10 +565,6 @@ function Tarjeta({ modulo, tarjeta, paso, fija }) {
     const id = setTimeout(() => setNueva(false), 2500);
     return () => clearTimeout(id);
   }, [firma]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Al llegar al último paso, la tarjeta se abre sola: el chat remite a ella.
-  const ultimo = fija && paso >= PASOS[modulo].length;
-  useEffect(() => { if (ultimo) setAbierta(true); }, [ultimo]);
 
   const hay = tieneAlgo(modulo, tarjeta);
   const filas = hay ? CAMPOS[modulo].filter(([k]) => !vacio(tarjeta[k])) : [];

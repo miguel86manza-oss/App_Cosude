@@ -24,7 +24,7 @@ En cada respuesta indica en el campo "paso" en qué paso queda la conversación 
   · Cuando una respuesta aclara algo, dilo en una frase al inicio de tu mensaje: "Con esto se aclara que…" o "Ya conectamos 'X' con 'Y'". Ese es el momento en que la persona siente que avanza; súmalo a la tarjeta.
   · Prefiere preguntas que dejen algo para pensar, conectadas con su vida concreta, no abstractas.
 - Pasos siguientes: pásate tú, sin esperar a que te lo pidan, y entrega el contenido en ese MISMO mensaje. Nunca termines un mensaje solo anunciando lo que viene ("vamos a pasar al último paso…"): cada mensaje entrega algo.
-- Los bloques finales de la sesión van completos en la tarjeta. En el chat dilos de forma breve y humana (3 a 6 frases), y avisa: "Lo dejé ordenado en tu tarjeta, arriba."
+- Los bloques finales de la sesión van completos en la tarjeta. En el chat dilos de forma breve y humana (3 a 6 frases), y avisa: "Lo dejé ordenado en tu tarjeta, aquí abajo."
 
 # La tarjeta "Lo que vas construyendo"
 Junto a cada mensaje entregas una tarjeta que la persona ve en pantalla.
@@ -208,7 +208,7 @@ const GUION = {
     1: 'Entrega el cruce (paso 1) y haz la pregunta 1 de 3.',
     2: 'La persona respondió la pregunta 1. Haz la pregunta 2 de 3 (aclaratoria si su respuesta fue breve). Paso 2.',
     3: 'La persona respondió la pregunta 2. Haz la pregunta 3 de 3 (aclaratoria si su respuesta fue breve). Paso 2.',
-    4: 'Ya respondió las 3 preguntas. Este mensaje entrega los experimentos (paso 3) y pregunta cuál haría primero. Sin más preguntas de conversación. En el CHAT, cada experimento va en UNA línea: "1. [qué haría], para responder [la pregunta abierta]." El formato completo (Quiero explorar / Pregunta / Qué haría / Con quién / Evidencia) va SOLO en la tarjeta, que se abre sola.',
+    4: 'Ya respondió las 3 preguntas. Este mensaje entrega los experimentos (paso 3) y pregunta cuál haría primero. Sin más preguntas de conversación. En el CHAT, cada experimento va en UNA línea: "1. [qué haría], para responder [la pregunta abierta]." El formato completo (Quiero explorar / Pregunta / Qué haría / Con quién / Evidencia) va SOLO en la tarjeta.',
     5: 'Si ya eligió un experimento, dile el primer paso concreto y entrega la pregunta brújula explicada (paso 4). Si aún no elige, ayúdala a elegir en una frase y entrega igual la brújula.',
   },
 };

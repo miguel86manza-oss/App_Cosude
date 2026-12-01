@@ -282,3 +282,6 @@ h2 { font-size: clamp(24px, 3vw, 30px); margin: 12px 0 8px; color: var(--turques
 .ayer-subir { background: var(--blanco); border: 1px dashed var(--turquesa); color: var(--gris-1); font-size: 15px; }
 .ayer-subir .btn-secundario { margin-bottom: 0; border-style: solid; }
 .construyendo li { white-space: pre-wrap; margin-bottom: 4px; }
+/* Que la tarjeta fija de arriba no tape el inicio del mensaje al hacer scroll hacia él */
+.msg { scroll-margin-top: 140px; }
+.construyendo.final { margin: 4px 0; }
