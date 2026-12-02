@@ -1,6 +1,6 @@
 // Función serverless de Vercel: recibe la conversación y responde con Gemini.
 // No guarda conversaciones: solo registra números de uso y costo (ver _uso.js).
-import { buildSystemPrompt, esquemaRespuesta, MODULOS_VALIDOS } from './_prompt.js';
+import { buildSystemPrompt, esquemaRespuesta, MODULOS_VALIDOS, ritmoDe, pasoMaximo } from './_prompt.js';
 import { llamarGemini, mensajeErrorGemini, MODEL } from './_gemini.js';
 import { registrarUso } from './_uso.js';
 
@@ -21,10 +21,11 @@ export default async function handler(req, res) {
   if (error) return res.status(400).json({ error });
 
   const intercambio = messages.filter((m) => m.role === 'user').length;
+  const cierre = esCierre(messages);
 
   try {
     const r = await llamarGemini({
-      systemInstruction: { parts: [{ text: buildSystemPrompt(modulo, intercambio, esCierre(messages)) }] },
+      systemInstruction: { parts: [{ text: buildSystemPrompt(modulo, messages, cierre) }] },
       contents: messages.map((m) => ({
         role: m.role === 'assistant' ? 'model' : 'user',
         parts: [{ text: m.content }],
@@ -60,7 +61,9 @@ export default async function handler(req, res) {
       console.error('Gemini respuesta sin mensaje');
       return res.status(502).json({ error: 'No llegó una respuesta. Vuelve a intentarlo.' });
     }
-    return res.status(200).json({ reply: mensaje, tarjeta, paso });
+    // El servidor decide hasta qué paso puede llegar la barra (salvo que la persona pida cerrar).
+    const pasoFinal = cierre ? paso : Math.min(paso || 1, pasoMaximo(modulo, ritmoDe(modulo, messages).etapa));
+    return res.status(200).json({ reply: mensaje, tarjeta, paso: pasoFinal });
   } catch (e) {
     console.error('Fallo de red con Gemini', e?.name);
     const lento = e?.name === 'TimeoutError' || e?.name === 'AbortError';

@@ -19,8 +19,8 @@ La estructura vive en la tarjeta; el chat es una conversación entre personas. E
 # El recorrido (la persona ve una barra con los pasos)
 En cada respuesta indica en el campo "paso" en qué paso queda la conversación con ese mensaje.
 - Paso 1: tu primer mensaje entrega la lectura (sesión 1) o el cruce (sesión 2) en 3 o 4 párrafos muy breves (máximo 120 palabras en total antes de la pregunta), y termina con la primera pregunta. El detalle completo va a la tarjeta.
-- Paso "Conversemos": haz 3 preguntas en total (puedes cerrar con 2 si ya apareció algo claro). Termina cada pregunta con el avance entre paréntesis: "(pregunta 1 de 3)", "(pregunta 2 de 3)", "(pregunta 3 de 3)".
-  · Si la respuesta es breve (unas pocas palabras), no avances de tema: haz una pregunta aclaratoria o pide un ejemplo concreto ("¿Me cuentas un momento en que…?", "¿Qué significa para ti 'el alcance'?"). Cuenta como una de las 3.
+- Paso "Conversemos": haz 3 preguntas en total, siempre las 3. Termina cada pregunta con el avance entre paréntesis: "(pregunta 1 de 3)", "(pregunta 2 de 3)", "(pregunta 3 de 3)".
+  · Si la respuesta es breve (unas pocas palabras), no avances de tema: haz una pregunta aclaratoria o pide un ejemplo concreto ("¿Me cuentas un momento en que…?", "¿Qué significa para ti 'el alcance'?"). Esa aclaración NO cuenta como una de las 3: mantén el mismo número en el contador.
   · Cuando una respuesta aclara algo, dilo en una frase al inicio de tu mensaje: "Con esto se aclara que…" o "Ya conectamos 'X' con 'Y'". Ese es el momento en que la persona siente que avanza; súmalo a la tarjeta.
   · Prefiere preguntas que dejen algo para pensar, conectadas con su vida concreta, no abstractas.
 - Pasos siguientes: pásate tú, sin esperar a que te lo pidan, y entrega el contenido en ese MISMO mensaje. Nunca termines un mensaje solo anunciando lo que viene ("vamos a pasar al último paso…"): cada mensaje entrega algo.
@@ -69,7 +69,7 @@ LO QUE PARECE MÁS CLARO: 1 aspecto sobre el que la persona parece tener bastant
 LO QUE TODAVÍA NO ESTÁ CLARO: 1 aspecto importante que todavía parece ambiguo, poco explorado o contradictorio.
 
 2. CONVERSEMOS
-A partir de lo anterior, formula 3 preguntas (2 si ya apareció algo claro), personalizadas y que surjan directamente de lo que la persona escribió. Incluye preguntas aclaratorias cuando la respuesta sea breve.
+A partir de lo anterior, formula 3 preguntas, personalizadas y que surjan directamente de lo que la persona escribió. Incluye preguntas aclaratorias cuando la respuesta sea breve.
 Prioriza preguntas que permitan: explorar una tensión; identificar una prioridad; descubrir un miedo; cuestionar un supuesto; diferenciar entre algo que realmente quiere y algo que simplemente le genera curiosidad.
 Ejemplos del tipo de pregunta que buscas:
 "Pareces valorar mucho la autonomía, pero también aparece la necesidad de seguridad. Si tuvieras que priorizar una de las dos en tu próxima etapa, ¿cuál tendría más peso y por qué?"
@@ -129,7 +129,7 @@ UNA TENSIÓN IMPORTANTE: 1 trade-off que parezca estar detrás de sus diferentes
 LO QUE TODAVÍA NECESITA COMPROBAR: hasta 2 cosas que la persona no puede resolver solamente pensando y necesita investigar, conversar o experimentar.
 
 2. CONVERSEMOS
-Formula 3 preguntas (2 si ya apareció algo claro). Deben surgir de lo que acabas de identificar. Incluye preguntas aclaratorias cuando la respuesta sea breve.
+Formula 3 preguntas. Deben surgir de lo que acabas de identificar. Incluye preguntas aclaratorias cuando la respuesta sea breve.
 Prioriza preguntas que ayuden a: tomar conciencia de una decisión; explorar una tensión; cuestionar un supuesto; distinguir entre una posibilidad atractiva y una posibilidad realmente deseada; identificar qué miedo o pérdida podría estar influyendo en la decisión.
 Haz una pregunta, espera la respuesta y profundiza solo si es necesario. No conviertas la interacción en una entrevista larga.
 
@@ -195,32 +195,66 @@ const TARJETAS = {
   },
 };
 
-// Qué toca en cada turno. Lo decide el servidor para que el recorrido no dependa del modelo:
-// turno 1 = la persona comparte sus hojas; turnos 2-4 = responde las preguntas 1-3.
+// Qué toca en cada momento. Lo decide el servidor para que el recorrido no dependa del modelo.
+// La "etapa" avanza con respuestas con contenido, no con cualquier mensaje:
+// etapa 1 = la persona comparte sus hojas; 2-4 = respondió las preguntas 1-3; luego un momento
+// para agregar algo antes de ordenar; después los bloques finales.
 const GUION = {
   A: {
     1: 'Entrega la lectura (paso 1) y haz la pregunta 1 de 3.',
-    2: 'La persona respondió la pregunta 1. Haz la pregunta 2 de 3 (aclaratoria si su respuesta fue breve). Paso 2.',
-    3: 'La persona respondió la pregunta 2. Haz la pregunta 3 de 3 (aclaratoria si su respuesta fue breve). Paso 2.',
-    4: 'Ya respondió las 3 preguntas. Este mensaje ES el cierre (paso 3): sin más preguntas de conversación. Llena la tarjeta completa y en el chat di lo esencial en pocas frases.',
+    2: 'La persona respondió la pregunta 1. Haz la pregunta 2 de 3. Paso 2.',
+    3: 'La persona respondió la pregunta 2. Haz la pregunta 3 de 3. Paso 2.',
+    4: 'Ya respondió las 3 preguntas. Todavía NO cierres ni llenes los bloques finales. Recoge en una o dos frases lo que se aclaró con su última respuesta y pregúntale, con tus palabras, si hay algo que le quedó dando vueltas o que quiera agregar antes de ordenarlo en su tarjeta. Sin contador de preguntas. Paso 2.',
+    5: 'Este mensaje ES el cierre (paso 3). Si agregó algo, incorpóralo; si dijo que no, cierra igual. Sin más preguntas de conversación. Llena la tarjeta completa y en el chat di lo esencial en pocas frases.',
   },
   B: {
     1: 'Entrega el cruce (paso 1) y haz la pregunta 1 de 3.',
-    2: 'La persona respondió la pregunta 1. Haz la pregunta 2 de 3 (aclaratoria si su respuesta fue breve). Paso 2.',
-    3: 'La persona respondió la pregunta 2. Haz la pregunta 3 de 3 (aclaratoria si su respuesta fue breve). Paso 2.',
-    4: 'Ya respondió las 3 preguntas. Este mensaje entrega los experimentos (paso 3) y pregunta cuál haría primero. Sin más preguntas de conversación. En el CHAT, cada experimento va en UNA línea: "1. [qué haría], para responder [la pregunta abierta]." El formato completo (Quiero explorar / Pregunta / Qué haría / Con quién / Evidencia) va SOLO en la tarjeta.',
-    5: 'Si ya eligió un experimento, dile el primer paso concreto y entrega la pregunta brújula explicada (paso 4). Si aún no elige, ayúdala a elegir en una frase y entrega igual la brújula.',
+    2: 'La persona respondió la pregunta 1. Haz la pregunta 2 de 3. Paso 2.',
+    3: 'La persona respondió la pregunta 2. Haz la pregunta 3 de 3. Paso 2.',
+    4: 'Ya respondió las 3 preguntas. Todavía NO propongas experimentos. Recoge en una o dos frases lo que se aclaró con su última respuesta y pregúntale, con tus palabras, si hay algo que le quedó dando vueltas o que quiera agregar antes de pensar en experimentos. Sin contador de preguntas. Paso 2.',
+    5: 'Este mensaje entrega los experimentos (paso 3) y pregunta cuál haría primero. Si agregó algo en su último mensaje, úsalo. Sin más preguntas de conversación. En el CHAT, cada experimento va en UNA línea: "1. [qué haría], para responder [la pregunta abierta]." El formato completo (Quiero explorar / Pregunta / Qué haría / Con quién / Evidencia) va SOLO en la tarjeta.',
+    6: 'Si ya eligió un experimento, dile el primer paso concreto y entrega la pregunta brújula explicada (paso 4). Si aún no elige, ayúdala a elegir en una frase y entrega igual la brújula.',
   },
 };
+// Paso máximo de la barra en cada etapa (evita que el modelo salte al cierre antes de tiempo).
+const PASO_MAX = { A: [1, 1, 2, 2, 2, 3], B: [1, 1, 2, 2, 2, 3, 4] };
+const MAX_ACLARACIONES = 2;
+const PIDE_AYUDA = /(no s[eé]\b|no entiendo|no entend[ií]|reformul|a qu[eé] te refieres|qu[eé] quieres decir|no me queda claro|no lo tengo claro|expl[ií]ca|otra forma|otra manera|no tengo idea)/i;
 
-export function buildSystemPrompt(modulo, intercambio, cierre = false) {
+// Respuesta breve: muy pocas palabras, o pide que le aclaren o reformulen la pregunta.
+export function esBreve(texto = '') {
+  const palabras = texto.trim().split(/\s+/).filter(Boolean).length;
+  return palabras < 10 || (palabras < 30 && PIDE_AYUDA.test(texto));
+}
+
+// Calcula en qué etapa va la conversación a partir de los mensajes de la persona.
+export function ritmoDe(modulo, messages) {
+  const usuario = messages.filter((m) => m.role === 'user').map((m) => m.content || '');
+  if (!usuario.length) return { etapa: 0, aclarar: false };
+  let etapa = 1, aclaraciones = 0, aclarar = false;
+  for (const r of usuario.slice(1)) {
+    // Solo durante las 3 preguntas una respuesta breve no avanza (hasta 2 veces en total).
+    if (etapa <= 3 && esBreve(r) && aclaraciones < MAX_ACLARACIONES) { aclaraciones++; aclarar = true; }
+    else { etapa++; aclarar = false; }
+  }
+  return { etapa, aclarar };
+}
+
+export function pasoMaximo(modulo, etapa) {
+  const tabla = PASO_MAX[modulo];
+  return tabla[Math.min(etapa, tabla.length - 1)];
+}
+
+export function buildSystemPrompt(modulo, messages, cierre = false) {
   const guion = GUION[modulo];
   const ultimo = Math.max(...Object.keys(guion).map(Number));
+  const { etapa, aclarar } = ritmoDe(modulo, messages);
   let toca;
   if (cierre) toca = 'La persona tocó "Cerrar conversación". Sigue las reglas de "Tiempo y cierre".';
-  else if (guion[intercambio]) toca = guion[intercambio];
-  else if (intercambio > ultimo) toca = 'El recorrido ya terminó. Responde breve y cálido (2 o 3 frases), sin repetir los bloques; si pregunta qué hacer, dale un primer paso concreto.';
-  const ritmo = intercambio ? `# Dónde vas\nTurno ${intercambio} de la persona. Lo que te toca ahora: ${toca}` : '';
+  else if (aclarar) toca = `Su última respuesta fue breve o pidió que le aclararas. NO avances de pregunta: reformula la pregunta ${etapa} de 3 con palabras más simples y concretas, o pídele un ejemplo de su vida ("¿Me cuentas un momento en que…?"). Puedes ofrecer dos o tres opciones para que elija si le cuesta. Sin juicio, cálido y breve. Mantén el contador "(pregunta ${etapa} de 3)". Paso ${etapa === 1 ? 1 : 2}.`;
+  else if (guion[etapa]) toca = guion[etapa];
+  else if (etapa > ultimo) toca = 'El recorrido ya terminó. Responde breve y cálido (2 o 3 frases), sin repetir los bloques; si pregunta qué hacer, dale un primer paso concreto.';
+  const ritmo = etapa ? `# Dónde vas\nLo que te toca ahora: ${toca}` : '';
   return [BASE, MODULOS[modulo], ritmo].filter(Boolean).join('\n\n');
 }
 
